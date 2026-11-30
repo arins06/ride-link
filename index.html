@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ride Link</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <style>
+    body { font-family: sans-serif; margin: 0; }
+    #msg { padding: 16px; }
+    #map { height: 60vh; }
+    #buttons { padding: 16px; display: grid; gap: 10px; }
+    a.btn { display: block; text-align: center; padding: 14px;
+            border-radius: 8px; background: #111; color: #fff;
+            text-decoration: none; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <div id="msg"></div>
+  <div id="map"></div>
+  <div id="buttons"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+  <script>
+    // 1. Read "lat,lng" from the part of the link after the # sign
+    const hash = location.hash.slice(1);
+    const parts = hash.split(",");
+    const lat = parseFloat(parts[0]);
+    const lng = parseFloat(parts[1]);
+
+    // 2. Safety checks: this is what prevents the "middle of the ocean" bug
+    const valid =
+      hash !== "" &&
+      !isNaN(lat) && !isNaN(lng) &&
+      Math.abs(lat) <= 90 && Math.abs(lng) <= 180 &&
+      !(lat === 0 && lng === 0);
+
+    if (!valid) {
+      document.getElementById("msg").textContent =
+        "No valid location in this link. Example: index.html#18.9220,72.8347";
+      document.getElementById("map").style.display = "none";
+    } else {
+      // 3. Show the map with a pin
+      const map = L.map("map").setView([lat, lng], 16);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+      L.marker([lat, lng]).addTo(map);
+
+      // 4. Build the buttons
+      const googleUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+      const uberUrl =
+        `https://m.uber.com/ul/?action=setPickup&pickup=my_location` +
+        `&dropoff%5Blatitude%5D=${lat}&dropoff%5Blongitude%5D=${lng}` +
+        `&dropoff%5Bnickname%5D=Destination`;
+
+      document.getElementById("buttons").innerHTML = `
+        <a class="btn" href="${uberUrl}">Book Uber</a>
+        <a class="btn" href="${googleUrl}">Open in Google Maps</a>
+      `;
+    }
+  </script>
+</body>
+</html>
