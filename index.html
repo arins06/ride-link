@@ -106,8 +106,18 @@
       const uberUrl =
         `https://m.uber.com/looking?pickup=my_location&drop%5B0%5D=${drop}`;
 
+      // Experiments: try to open the Uber APP itself with the destination set
+      const appParams =
+        `action=setPickup&pickup=my_location&dropoff[latitude]=${lat}` +
+        `&dropoff[longitude]=${lng}&dropoff[nickname]=Destination`;
+      const uberAppUrl = `uber://?${appParams}`;
+      const uberIntentUrl =
+        `intent://?${appParams}#Intent;scheme=uber;package=com.ubercab;end`;
+
       buttons.innerHTML = `
         <a class="btn" href="${uberUrl}">Book Uber</a>
+        <a class="btn alt" href="${uberAppUrl}">Test 1: Uber app (uber://)</a>
+        <a class="btn alt" href="${uberIntentUrl}">Test 2: Uber app (Android intent)</a>
         <a class="btn alt" href="${googleUrl}">Open in Google Maps</a>
         <button class="btn" id="sharebtn">Share this location link</button>
       `;
@@ -133,7 +143,7 @@
     }
 
     // Asks the phone for its GPS position (the browser shows a permission prompt)
-    document.getElementById("here").addEventListener("click", () => {
+    function useMyLocation() {
       if (!navigator.geolocation) {
         showError("This browser can't get your location.");
         return;
@@ -155,7 +165,8 @@
         },
         { enableHighAccuracy: true, timeout: 15000 }
       );
-    });
+    }
+    document.getElementById("here").addEventListener("click", useMyLocation);
 
     function showError(text) {
       msg.className = "";
@@ -204,7 +215,10 @@
     }
 
     window.addEventListener("hashchange", loadFromHash);
-    if (!loadFromShare()) loadFromHash();
+    if (!loadFromShare()) {
+      if (location.hash.length > 1) loadFromHash();   // opened from a friend's link
+      else useMyLocation();                            // opened the app itself
+    }
   </script>
 </body>
 </html>
