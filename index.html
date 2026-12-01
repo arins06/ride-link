@@ -1,93 +1,158 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ride Link</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-    <style>
-        body {
-            font-family: sans-serif;
-            margin: 0;
-        }
-
-        #msg {
-            padding: 16px;
-        }
-
-        #map {
-            height: 60vh;
-        }
-
-        #buttons {
-            padding: 16px;
-            display: grid;
-            gap: 10px;
-        }
-
-        a.btn {
-            display: block;
-            text-align: center;
-            padding: 14px;
-            border-radius: 8px;
-            background: #111;
-            color: #fff;
-            text-decoration: none;
-            font-size: 18px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1b4d3e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <title>Ride Link</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <style>
+    body { font-family: sans-serif; margin: 0; background: #f5f1e6; color: #1b2b25; }
+    #top { padding: 16px; }
+    h2 { margin: 0 0 8px; }
+    #input { width: 100%; box-sizing: border-box; padding: 12px;
+             font-size: 16px; margin-bottom: 8px; border: 1px solid #1b4d3e;
+             border-radius: 8px; background: #fff; }
+    #go { padding: 12px 16px; font-size: 16px; border: 0; border-radius: 8px;
+          background: #1b4d3e; color: #fff; }
+    #msg { margin-top: 10px; color: #b00020; }
+    #map { height: 55vh; display: none; }
+    #buttons { padding: 16px; display: grid; gap: 10px; }
+    a.btn { display: block; text-align: center; padding: 14px;
+            border-radius: 8px; background: #1b4d3e; color: #fff;
+            text-decoration: none; font-size: 18px; }
+    a.btn.alt { background: #fff; color: #1b4d3e; border: 1px solid #1b4d3e; }
+  </style>
 </head>
-
 <body>
+  <div id="top">
+    <h2>Ride Link</h2>
+    <p>Share a location to this app, or paste a Google Maps / WhatsApp link or coordinates:</p>
+    <input id="input" placeholder="https://maps.google.com/?q=18.9220,72.8347">
+    <button id="go">Find location</button>
     <div id="msg"></div>
-    <div id="map"></div>
-    <div id="buttons"></div>
+  </div>
+  <div id="map"></div>
+  <div id="buttons"></div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-    <script>
-        // 1. Read "lat,lng" from the part of the link after the # sign
-        const hash = location.hash.slice(1);
-        const parts = hash.split(",");
-        const lat = parseFloat(parts[0]);
-        const lng = parseFloat(parts[1]);
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+  <script>
+    // ---------- 0. Make the page installable as an app ----------
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
 
-        // 2. Safety checks: this is what prevents the "middle of the ocean" bug
-        const valid =
-            hash !== "" &&
-            !isNaN(lat) && !isNaN(lng) &&
-            Math.abs(lat) <= 90 && Math.abs(lng) <= 180 &&
-            !(lat === 0 && lng === 0);
+    // ---------- 1. Finding coordinates inside text ----------
+    const NUM = "(-?\\d+(?:\\.\\d+)?)";
+    const patterns = [
+      new RegExp("@" + NUM + "," + NUM),
+      new RegExp("!3d" + NUM + "!4d" + NUM),
+      new RegExp("[?&](?:q|ll|query|destination|daddr)=" + NUM + "(?:,|%2C)\\s*" + NUM),
+      new RegExp("^\\s*" + NUM + "\\s*[, ]\\s*" + NUM + "\\s*$")
+    ];
 
-        if (!valid) {
-            document.getElementById("msg").textContent =
-                "No valid location in this link. Example: index.html#18.9220,72.8347";
-            document.getElementById("map").style.display = "none";
-        } else {
-            // 3. Show the map with a pin
-            const map = L.map("map").setView([lat, lng], 16);
-            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-                attribution: "&copy; OpenStreetMap contributors"
-            }).addTo(map);
-            L.marker([lat, lng]).addTo(map);
+    function isValid(lat, lng) {
+      return !isNaN(lat) && !isNaN(lng) &&
+             Math.abs(lat) <= 90 && Math.abs(lng) <= 180 &&
+             !(lat === 0 && lng === 0);
+    }
 
-            // 4. Build the buttons
-            const googleUrl = `https://www.google.com/maps?q=${lat},${lng}`;
-            // Uber's newer link format: the destination is packed into one JSON block
-            const drop = encodeURIComponent(JSON.stringify({
-                latitude: lat,
-                longitude: lng,
-                addressLine1: "Destination"
-            }));
-            const uberUrl =
-                `https://m.uber.com/looking?pickup=my_location&drop%5B0%5D=${drop}`;
-
-            document.getElementById("buttons").innerHTML = `
-        <a class="btn" href="${uberUrl}">Book Uber</a>
-        <a class="btn" href="${googleUrl}">Open in Google Maps</a>
-      `;
+    function parseLocation(text) {
+      for (const p of patterns) {
+        const m = text.match(p);
+        if (m) {
+          const lat = parseFloat(m[1]);
+          const lng = parseFloat(m[2]);
+          if (isValid(lat, lng)) return { lat, lng };
         }
-    </script>
+      }
+      return null;
+    }
+
+    // ---------- 2. Showing the map and buttons ----------
+    const msg = document.getElementById("msg");
+    const mapEl = document.getElementById("map");
+    const buttons = document.getElementById("buttons");
+    let map = null;
+    let marker = null;
+
+    function show(lat, lng) {
+      msg.textContent = "";
+      mapEl.style.display = "block";
+
+      if (!map) {
+        map = L.map("map");
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(map);
+      }
+      map.invalidateSize();
+      map.setView([lat, lng], 16);
+      if (marker) marker.remove();
+      marker = L.marker([lat, lng]).addTo(map);
+
+      const googleUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+      const drop = encodeURIComponent(JSON.stringify({
+        latitude: lat, longitude: lng, addressLine1: "Destination"
+      }));
+      const uberUrl =
+        `https://m.uber.com/looking?pickup=my_location&drop%5B0%5D=${drop}`;
+
+      buttons.innerHTML = `
+        <a class="btn" href="${uberUrl}">Book Uber</a>
+        <a class="btn alt" href="${googleUrl}">Open in Google Maps</a>
+      `;
+    }
+
+    function showError(text) {
+      msg.textContent = text;
+      mapEl.style.display = "none";
+      buttons.innerHTML = "";
+    }
+
+    // ---------- 3. Reacting to paste, shared locations and the link ----------
+    function handleText(text) {
+      const found = parseLocation(text);
+      if (found) {
+        location.hash = found.lat + "," + found.lng;
+        show(found.lat, found.lng);
+      } else if (/goo\.gl|maps\.app/.test(text)) {
+        showError("Short links can't be read yet (coming in the next phase). " +
+                  "Please paste the full link or the coordinates.");
+      } else {
+        showError("Couldn't find a location in that text. " +
+                  "Try a full Google Maps link or coordinates like 18.9220, 72.8347");
+      }
+    }
+
+    document.getElementById("go").addEventListener("click", () => {
+      handleText(document.getElementById("input").value);
+    });
+
+    function loadFromHash() {
+      const hash = decodeURIComponent(location.hash.slice(1));
+      if (!hash) return;
+      const found = parseLocation(hash);
+      if (found) show(found.lat, found.lng);
+      else showError("No valid location in this link.");
+    }
+
+    // When another app shares to Ride Link, Android opens us with
+    // ?title=...&text=...&url=... in the address. Read it here.
+    function loadFromShare() {
+      const params = new URLSearchParams(location.search);
+      const shared = [params.get("url"), params.get("text"), params.get("title")]
+        .filter(Boolean).join(" ");
+      if (!shared) return false;
+      history.replaceState(null, "", location.pathname);  // tidy the address
+      handleText(shared);
+      return true;
+    }
+
+    window.addEventListener("hashchange", loadFromHash);
+    if (!loadFromShare()) loadFromHash();
+  </script>
 </body>
 </html>
