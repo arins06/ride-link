@@ -1,0 +1,43 @@
+:root {
+  --green: #1b4d3e;
+  --cream: #f5f1e6;
+  --ink: #1b2b25;
+  --error: #b00020;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+}
+
+header { padding: 16px 16px 0; }
+h1 { margin: 0 0 4px; font-size: 24px; }
+#subtitle { margin: 0; }
+
+#msg { margin: 12px 16px 0; color: var(--error); }
+#msg.info { color: var(--ink); }
+
+#map { height: 55vh; margin-top: 12px; display: none; }
+
+#actions { padding: 16px; display: grid; gap: 10px; }
+
+.btn {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  background: var(--green);
+  color: #fff;
+  font-family: inherit;
+  font-size: 18px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn.alt { background: #fff; color: var(--green); }
